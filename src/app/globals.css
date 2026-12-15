@@ -1,26 +1,104 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #07070b;
+  --foreground: #f8f5ec;
+  --gold: #f5c451;
+  --gold-deep: #b8860b;
+  --crimson: #dc2626;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-jakarta), system-ui, sans-serif;
+  --font-display: var(--font-cinzel), Georgia, serif;
+  --font-mono: var(--font-jetbrains), monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+html,
 body {
-  background: var(--background);
+  background: radial-gradient(circle at top center, #1a1114 0%, #09090e 45%, #050508 100%);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  min-height: 100%;
+}
+
+.font-display {
+  font-family: var(--font-cinzel), Georgia, serif;
+}
+
+.glass-card {
+  background: linear-gradient(145deg, rgba(24, 21, 28, 0.84), rgba(11, 10, 15, 0.92));
+  border: 1px solid rgba(245, 196, 81, 0.2);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 232, 163, 0.08);
+}
+
+.glass-crimson {
+  background: linear-gradient(145deg, rgba(45, 12, 18, 0.8), rgba(16, 8, 12, 0.92));
+  border: 1px solid rgba(220, 38, 38, 0.32);
+  backdrop-filter: blur(14px);
+}
+
+.gold-gradient-text {
+  background: linear-gradient(135deg, #fff1be 0%, #f5c451 45%, #d97706 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.gold-button {
+  background: linear-gradient(135deg, #f5c451 0%, #d99b26 55%, #b45309 100%);
+  color: #090707;
+  font-weight: 700;
+  box-shadow: 0 6px 24px rgba(245, 196, 81, 0.28);
+  transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+}
+
+.gold-button:hover:not(:disabled) {
+  filter: brightness(1.08);
+  box-shadow: 0 10px 30px rgba(245, 196, 81, 0.42);
+  transform: translateY(-1px);
+}
+
+.gold-button:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.gold-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+button,
+a.gold-button {
+  transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+button:active:not(:disabled),
+a.gold-button:active {
+  transform: scale(0.97);
+}
+
+.cinema-spotlight {
+  background:
+    radial-gradient(ellipse 70% 45% at 50% 0%, rgba(245, 196, 81, 0.16), transparent 70%),
+    radial-gradient(ellipse 50% 40% at 85% 20%, rgba(220, 38, 38, 0.12), transparent 65%);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0a0a0f;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(245, 196, 81, 0.28);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(245, 196, 81, 0.5);
 }
