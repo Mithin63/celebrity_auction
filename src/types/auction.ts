@@ -14,11 +14,13 @@ export const AUCTION_CATEGORIES = [
 export type CelebrityCategory = (typeof AUCTION_CATEGORIES)[number];
 
 export const FILM_INDUSTRIES = [
-  "Tollywood",
   "Bollywood",
+  "Tollywood",
   "Kollywood",
   "Mollywood",
   "Sandalwood",
+  "Hollywood",
+  "Other Indian Film Industries",
 ] as const;
 
 export type FilmIndustry = (typeof FILM_INDUSTRIES)[number];
@@ -30,6 +32,8 @@ export const AUCTION_MODES = [
   "Kollywood Auction",
   "Mollywood Auction",
   "Sandalwood Auction",
+  "Hollywood Auction",
+  "Other Indian Cinema Auction",
   "Heroes Only Auction",
   "Directors Only Auction",
   "Custom Category Auction",
@@ -63,6 +67,44 @@ export interface Celebrity {
   isDisputedOrEstimated: boolean;
   boxOfficeNote?: string;
   tagline?: string;
+  popularMovies?: string[];
+  careerInfo?: string;
+  isActive?: boolean;
+  productionBudgetCr?: number;
+  indiaNetCr?: number;
+  indiaGrossCr?: number;
+  overseasGrossCr?: number;
+  verdict?: string;
+  lastUpdated?: string;
+}
+
+export type MovieVerdict =
+  | "All-Time Blockbuster"
+  | "Blockbuster"
+  | "Super Hit"
+  | "Hit"
+  | "Average"
+  | "Flop"
+  | "Provisional / Running";
+
+export interface MovieFinancial {
+  id: string;
+  movieName: string;
+  releaseYear: number;
+  industry: FilmIndustry;
+  productionBudgetCr: number | null;
+  worldwideGrossCr: number;
+  indiaNetCr: number | null;
+  indiaGrossCr: number | null;
+  overseasGrossCr: number | null;
+  verdict: MovieVerdict;
+  source: string;
+  lastUpdated: string;
+  isEstimatedOrDisputed: boolean;
+  isProvisional?: boolean;
+  financialNote?: string;
+  leadCast?: string[];
+  director?: string;
 }
 
 export interface RoomCelebrityState {
@@ -94,7 +136,7 @@ export interface AuctionSettings {
   industries: FilmIndustry[];
   categories: CelebrityCategory[];
   startingBudgetCr: number;
-  countdownSeconds: 10 | 15 | 20 | 30;
+  countdownSeconds: 5 | 10 | 15 | 20 | 30;
   defaultIncrementCr: 1 | 2 | 5 | 10;
   allowedIncrements: (1 | 2 | 5 | 10)[];
   winningMode: WinningMode;
@@ -106,7 +148,14 @@ export interface AuctionSettings {
 
 export const DEFAULT_AUCTION_SETTINGS: AuctionSettings = {
   mode: "All India Cinema Auction",
-  industries: [...FILM_INDUSTRIES],
+  industries: [
+    "Bollywood",
+    "Tollywood",
+    "Kollywood",
+    "Mollywood",
+    "Sandalwood",
+    "Other Indian Film Industries",
+  ],
   categories: [...AUCTION_CATEGORIES],
   startingBudgetCr: 300,
   countdownSeconds: 15,

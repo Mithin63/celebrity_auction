@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isAdminAuthorized } from "@/lib/admin-auth";
 import {
   bulkImportCelebrities,
   getAllCelebrities,
@@ -13,8 +14,10 @@ export async function GET(req: NextRequest) {
     const industry = sp.get("industry") || "";
     const category = sp.get("category") || "";
     const sort = sp.get("sort") || "collection_desc";
+    const includeInactive =
+      sp.get("includeInactive") === "true" && isAdminAuthorized(req);
 
-    let list = getAllCelebrities();
+    let list = getAllCelebrities(includeInactive);
 
     if (q) {
       list = list.filter(
@@ -22,7 +25,8 @@ export async function GET(req: NextRequest) {
           c.name.toLowerCase().includes(q) ||
           c.highestMovie.toLowerCase().includes(q) ||
           c.industry.toLowerCase().includes(q) ||
-          c.category.toLowerCase().includes(q)
+          c.category.toLowerCase().includes(q) ||
+          (c.popularMovies || []).some((m) => m.toLowerCase().includes(q))
       );
     }
     if (industry && industry !== "All") {
@@ -62,27 +66,47 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  if (!isAdminAuthorized(req)) {
+    return NextResponse.json(
+      { error: "Admin authorization required." },
+      { status: 401 }
+    );
+  }
+
   try {
     const body = await req.json();
 
     if (Array.isArray(body.celebrities)) {
-      const normalized: Celebrity[] = body.celebrities.map((raw: Partial<Celebrity>, idx: number) => ({
-        id:
-          raw.id?.trim() ||
-          `custom-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
-        name: String(raw.name || "Unnamed Artist").trim(),
-        category: (raw.category as Celebrity["category"]) || "Supporting Actors",
-        industry: (raw.industry as Celebrity["industry"]) || "Bollywood",
-        highestMovie: String(raw.highestMovie || "Untitled Film").trim(),
-        highestCollectionCr: Math.max(0, Number(raw.highestCollectionCr) || 0),
-        movieYear: Number(raw.movieYear) || 2024,
-        basePriceCr: Math.max(1, Number(raw.basePriceCr) || 5),
-        photoUrl: String(raw.photoUrl || "").trim(),
-        boxOfficeSource: String(raw.boxOfficeSource || "Admin Import").trim(),
-        isDisputedOrEstimated: Boolean(raw.isDisputedOrEstimated),
-        boxOfficeNote: raw.boxOfficeNote ? String(raw.boxOfficeNote) : undefined,
-        tagline: raw.tagline ? String(raw.tagline) : undefined,
-      }));
+      const normalized: Celebrity[] = body.celebrities.map(
+        (raw: Partial<Celebrity>, idx: number) => ({
+          id:
+            raw.id?.trim() ||
+            `custom-${Date.now()}-${idx}-${Math.random()
+              .toString(36)
+              .slice(2, 6)}`,
+          name: String(raw.name || "Unnamed Artist").trim(),
+          category:
+            (raw.category as Celebrity["category"]) || "Supporting Actors",
+          industry: (raw.industry as Celebrity["industry"]) || "Bollywood",
+          highestMovie: String(raw.highestMovie || "Untitled Film").trim(),
+          highestCollectionCr: Math.max(0, Number(raw.highestCollectionCr) || 0),
+          movieYear: Number(raw.movieYear) || 2024,
+          basePriceCr: Math.max(1, Number(raw.basePriceCr) || 5),
+          photoUrl: String(raw.photoUrl || "").trim(),
+          boxOfficeSource: String(raw.boxOfficeSource || "Admin Import").trim(),
+          isDisputedOrEstimated: Boolean(raw.isDisputedOrEstimated),
+          boxOfficeNote: raw.boxOfficeNote
+            ? String(raw.boxOfficeNote)
+            : undefined,
+          tagline: raw.tagline ? String(raw.tagline) : undefined,
+          popularMovies: Array.isArray(raw.popularMovies)
+            ? raw.popularMovies
+            : [String(raw.highestMovie || "Untitled Film").trim()],
+          careerInfo: raw.careerInfo ? String(raw.careerInfo) : undefined,
+          isActive: raw.isActive !== false,
+          lastUpdated: "2026-12-15",
+        })
+      );
       const count = bulkImportCelebrities(normalized);
       return NextResponse.json({ ok: true, imported: count });
     }
@@ -111,6 +135,17 @@ export async function POST(req: NextRequest) {
       isDisputedOrEstimated: Boolean(raw.isDisputedOrEstimated),
       boxOfficeNote: raw.boxOfficeNote?.trim() || undefined,
       tagline: raw.tagline?.trim() || undefined,
+      popularMovies: Array.isArray(raw.popularMovies)
+        ? raw.popularMovies
+        : [raw.highestMovie.trim()],
+      careerInfo: raw.careerInfo?.trim() || undefined,
+      isActive: raw.isActive !== false,
+      productionBudgetCr: raw.productionBudgetCr,
+      indiaNetCr: raw.indiaNetCr,
+      indiaGrossCr: raw.indiaGrossCr,
+      overseasGrossCr: raw.overseasGrossCr,
+      verdict: raw.verdict,
+      lastUpdated: "2026-12-15",
     };
 
     const saved = upsertCelebrity(celeb);

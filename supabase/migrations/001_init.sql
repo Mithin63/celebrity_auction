@@ -18,6 +18,37 @@ create table if not exists public.celebrities (
   is_disputed_or_estimated boolean default false,
   box_office_note text,
   tagline text,
+  popular_movies jsonb default '[]'::jsonb,
+  career_info text,
+  is_active boolean default true,
+  production_budget_cr numeric,
+  india_net_cr numeric,
+  india_gross_cr numeric,
+  overseas_gross_cr numeric,
+  verdict text,
+  last_updated text default '2026-12-15',
+  created_at timestamptz default now()
+);
+
+-- 1b. Movies Financial Master Table (2026 Box Office & Budgets)
+create table if not exists public.movies (
+  id text primary key,
+  movie_name text not null,
+  release_year integer not null,
+  industry text not null,
+  production_budget_cr numeric,
+  worldwide_gross_cr numeric not null,
+  india_net_cr numeric,
+  india_gross_cr numeric,
+  overseas_gross_cr numeric,
+  verdict text not null,
+  source text not null,
+  last_updated text not null default '2026-12-15',
+  is_estimated_or_disputed boolean default false,
+  is_provisional boolean default false,
+  financial_note text,
+  lead_cast jsonb default '[]'::jsonb,
+  director text,
   created_at timestamptz default now()
 );
 
@@ -88,6 +119,7 @@ alter publication supabase_realtime add table public.auction_rooms;
 alter publication supabase_realtime add table public.room_players;
 alter publication supabase_realtime add table public.room_lots;
 alter publication supabase_realtime add table public.bid_history;
+alter publication supabase_realtime add table public.movies;
 
 -- Atomic Bid Placement RPC with Row-Level Lock (prevents race conditions)
 create or replace function public.place_bid_atomic(
@@ -122,6 +154,11 @@ begin
     return jsonb_build_object('ok', false, 'error', 'This celebrity is not the active lot');
   end if;
 
+  v_now_ms := (extract(epoch from now()) * 1000)::bigint;
+  if (v_lot->>'timerEndsAt') is not null and v_now_ms > (v_lot->>'timerEndsAt')::bigint then
+    return jsonb_build_object('ok', false, 'error', 'Auction countdown has ended. Lot is closing.');
+  end if;
+
   select * into v_player from public.room_players where id = p_player_id and room_code = p_room_code for update;
   if not found then
     return jsonb_build_object('ok', false, 'error', 'Player not in room');
@@ -150,7 +187,6 @@ begin
   end if;
 
   v_countdown_sec := coalesce((v_room.settings->>'countdownSeconds')::integer, 15);
-  v_now_ms := (extract(epoch from now()) * 1000)::bigint;
 
   v_lot := jsonb_set(v_lot, '{currentBidCr}', to_jsonb(p_bid_amount_cr));
   v_lot := jsonb_set(v_lot, '{highestBidderId}', to_jsonb(p_player_id));

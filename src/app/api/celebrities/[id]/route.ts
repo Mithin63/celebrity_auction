@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isAdminAuthorized } from "@/lib/admin-auth";
 import {
   deleteCelebrity,
   getCelebrityMap,
@@ -9,9 +10,16 @@ export async function PATCH(
   req: NextRequest,
   ctx: { params: Promise<{ id: string }> }
 ) {
+  if (!isAdminAuthorized(req)) {
+    return NextResponse.json(
+      { error: "Admin authorization required." },
+      { status: 401 }
+    );
+  }
+
   try {
     const { id } = await ctx.params;
-    const map = getCelebrityMap();
+    const map = getCelebrityMap(true);
     const existing = map[id];
     if (!existing) {
       return NextResponse.json(
@@ -37,6 +45,7 @@ export async function PATCH(
         patch.movieYear !== undefined
           ? Number(patch.movieYear)
           : existing.movieYear,
+      lastUpdated: "2026-12-15",
     });
 
     return NextResponse.json({ ok: true, celebrity: updated });
@@ -50,9 +59,16 @@ export async function PATCH(
 }
 
 export async function DELETE(
-  _req: NextRequest,
+  req: NextRequest,
   ctx: { params: Promise<{ id: string }> }
 ) {
+  if (!isAdminAuthorized(req)) {
+    return NextResponse.json(
+      { error: "Admin authorization required." },
+      { status: 401 }
+    );
+  }
+
   try {
     const { id } = await ctx.params;
     const deleted = deleteCelebrity(id);

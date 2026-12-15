@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, Edit3, Film, Gavel, Save, Sparkles } from "lucide-react";
+import { CheckCircle2, Edit3, Film, Flame, Save, Sparkles } from "lucide-react";
 import { useAuction } from "@/context/AuctionContext";
 import { CelebrityAvatar } from "@/components/CelebrityAvatar";
 import { computeTeamProgress, formatCr } from "@/lib/auction-utils";
@@ -230,7 +230,7 @@ export default function MyTeamPage() {
             href="/arena"
             className="text-xs font-semibold text-amber-300 hover:underline flex items-center gap-1"
           >
-            <Gavel className="h-3.5 w-3.5" /> Back to Live Arena
+            <Flame className="h-3.5 w-3.5" /> Back to Live Arena
           </Link>
         </div>
 

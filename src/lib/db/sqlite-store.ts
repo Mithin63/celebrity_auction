@@ -2,6 +2,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { ALL_CELEBRITIES, CELEBRITY_BY_ID } from "@/data/celebrities";
+import { INITIAL_MOVIES } from "@/data/movies";
 import {
   AuctionRoomState,
   AuctionSettings,
@@ -9,6 +10,7 @@ import {
   Celebrity,
   CurrentLotState,
   DEFAULT_AUCTION_SETTINGS,
+  MovieFinancial,
   RoomCelebrityState,
   RoomPlayer,
 } from "@/types/auction";
@@ -25,6 +27,14 @@ declare global {
 
 const DATA_DIR = join(process.cwd(), "data");
 const DB_PATH = join(DATA_DIR, "cine-auction.db");
+
+function safeAlter(db: DatabaseSync, sql: string) {
+  try {
+    db.exec(sql);
+  } catch {
+    // Column already exists
+  }
+}
 
 function getDb(): DatabaseSync {
   if (!globalThis.__cineAuctionDb) {
@@ -46,7 +56,38 @@ function getDb(): DatabaseSync {
         box_office_source TEXT NOT NULL,
         is_disputed_or_estimated INTEGER NOT NULL DEFAULT 0,
         box_office_note TEXT,
-        tagline TEXT
+        tagline TEXT,
+        popular_movies TEXT NOT NULL DEFAULT '[]',
+        career_info TEXT,
+        is_active INTEGER NOT NULL DEFAULT 1,
+        production_budget_cr REAL,
+        india_net_cr REAL,
+        india_gross_cr REAL,
+        overseas_gross_cr REAL,
+        verdict TEXT,
+        last_updated TEXT DEFAULT '2026-12-15',
+        is_custom INTEGER NOT NULL DEFAULT 0
+      );
+
+      CREATE TABLE IF NOT EXISTS movies (
+        id TEXT PRIMARY KEY,
+        movie_name TEXT NOT NULL,
+        release_year INTEGER NOT NULL,
+        industry TEXT NOT NULL,
+        production_budget_cr REAL,
+        worldwide_gross_cr REAL NOT NULL,
+        india_net_cr REAL,
+        india_gross_cr REAL,
+        overseas_gross_cr REAL,
+        verdict TEXT NOT NULL,
+        source TEXT NOT NULL,
+        last_updated TEXT NOT NULL DEFAULT '2026-12-15',
+        is_estimated_or_disputed INTEGER NOT NULL DEFAULT 0,
+        is_provisional INTEGER NOT NULL DEFAULT 0,
+        financial_note TEXT,
+        lead_cast TEXT NOT NULL DEFAULT '[]',
+        director TEXT,
+        is_custom INTEGER NOT NULL DEFAULT 0
       );
 
       CREATE TABLE IF NOT EXISTS rooms (
@@ -56,47 +97,153 @@ function getDb(): DatabaseSync {
       );
     `);
 
-    const countRow = db
-      .prepare("SELECT COUNT(*) as cnt FROM celebrities")
-      .get() as { cnt: number };
+    // Safe migrations for pre-existing local databases
+    safeAlter(db, "ALTER TABLE celebrities ADD COLUMN popular_movies TEXT NOT NULL DEFAULT '[]'");
+    safeAlter(db, "ALTER TABLE celebrities ADD COLUMN career_info TEXT");
+    safeAlter(db, "ALTER TABLE celebrities ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1");
+    safeAlter(db, "ALTER TABLE celebrities ADD COLUMN production_budget_cr REAL");
+    safeAlter(db, "ALTER TABLE celebrities ADD COLUMN india_net_cr REAL");
+    safeAlter(db, "ALTER TABLE celebrities ADD COLUMN india_gross_cr REAL");
+    safeAlter(db, "ALTER TABLE celebrities ADD COLUMN overseas_gross_cr REAL");
+    safeAlter(db, "ALTER TABLE celebrities ADD COLUMN verdict TEXT");
+    safeAlter(db, "ALTER TABLE celebrities ADD COLUMN last_updated TEXT DEFAULT '2026-12-15'");
+    safeAlter(db, "ALTER TABLE celebrities ADD COLUMN is_custom INTEGER NOT NULL DEFAULT 0");
 
-    if (countRow.cnt === 0) {
-      const insert = db.prepare(`
-        INSERT INTO celebrities (
-          id, name, category, industry, highest_movie, highest_collection_cr,
-          movie_year, base_price_cr, photo_url, box_office_source,
-          is_disputed_or_estimated, box_office_note, tagline
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `);
-      db.exec("BEGIN IMMEDIATE;");
-      try {
-        for (const c of ALL_CELEBRITIES) {
-          insert.run(
-            c.id,
-            c.name,
-            c.category,
-            c.industry,
-            c.highestMovie,
-            c.highestCollectionCr,
-            c.movieYear,
-            c.basePriceCr,
-            c.photoUrl || "",
-            c.boxOfficeSource,
-            c.isDisputedOrEstimated ? 1 : 0,
-            c.boxOfficeNote ?? null,
-            c.tagline ?? null
-          );
-        }
-        db.exec("COMMIT;");
-      } catch (err) {
-        db.exec("ROLLBACK;");
-        throw err;
+    // Clean up legacy duplicate ID if migrating from earlier DB
+    db.prepare("DELETE FROM celebrities WHERE id = 'supp-venkatesh-daggubati'").run();
+
+    // Sync curated seed celebrities without overwriting admin-edited (is_custom = 1) rows
+    const syncCeleb = db.prepare(`
+      INSERT INTO celebrities (
+        id, name, category, industry, highest_movie, highest_collection_cr,
+        movie_year, base_price_cr, photo_url, box_office_source,
+        is_disputed_or_estimated, box_office_note, tagline, popular_movies,
+        career_info, is_active, production_budget_cr, india_net_cr,
+        india_gross_cr, overseas_gross_cr, verdict, last_updated, is_custom
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, 0)
+      ON CONFLICT(id) DO UPDATE SET
+        name = excluded.name,
+        category = excluded.category,
+        industry = excluded.industry,
+        highest_movie = excluded.highest_movie,
+        highest_collection_cr = excluded.highest_collection_cr,
+        movie_year = excluded.movie_year,
+        base_price_cr = excluded.base_price_cr,
+        photo_url = CASE WHEN excluded.photo_url != '' THEN excluded.photo_url ELSE celebrities.photo_url END,
+        box_office_source = excluded.box_office_source,
+        is_disputed_or_estimated = excluded.is_disputed_or_estimated,
+        box_office_note = excluded.box_office_note,
+        tagline = excluded.tagline,
+        popular_movies = excluded.popular_movies,
+        career_info = excluded.career_info,
+        production_budget_cr = excluded.production_budget_cr,
+        india_net_cr = excluded.india_net_cr,
+        india_gross_cr = excluded.india_gross_cr,
+        overseas_gross_cr = excluded.overseas_gross_cr,
+        verdict = excluded.verdict,
+        last_updated = excluded.last_updated
+      WHERE celebrities.is_custom = 0
+    `);
+
+    const syncMovie = db.prepare(`
+      INSERT INTO movies (
+        id, movie_name, release_year, industry, production_budget_cr,
+        worldwide_gross_cr, india_net_cr, india_gross_cr, overseas_gross_cr,
+        verdict, source, last_updated, is_estimated_or_disputed, is_provisional,
+        financial_note, lead_cast, director, is_custom
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+      ON CONFLICT(id) DO UPDATE SET
+        movie_name = excluded.movie_name,
+        release_year = excluded.release_year,
+        industry = excluded.industry,
+        production_budget_cr = excluded.production_budget_cr,
+        worldwide_gross_cr = excluded.worldwide_gross_cr,
+        india_net_cr = excluded.india_net_cr,
+        india_gross_cr = excluded.india_gross_cr,
+        overseas_gross_cr = excluded.overseas_gross_cr,
+        verdict = excluded.verdict,
+        source = excluded.source,
+        last_updated = excluded.last_updated,
+        is_estimated_or_disputed = excluded.is_estimated_or_disputed,
+        is_provisional = excluded.is_provisional,
+        financial_note = excluded.financial_note,
+        lead_cast = excluded.lead_cast,
+        director = excluded.director
+      WHERE movies.is_custom = 0
+    `);
+
+    const movieMapByName = new Map(
+      INITIAL_MOVIES.map((m) => [m.movieName.toLowerCase(), m])
+    );
+
+    db.exec("BEGIN IMMEDIATE;");
+    try {
+      for (const c of ALL_CELEBRITIES) {
+        const linkedMovie = movieMapByName.get(c.highestMovie.toLowerCase());
+        syncCeleb.run(
+          c.id,
+          c.name,
+          c.category,
+          c.industry,
+          c.highestMovie,
+          c.highestCollectionCr,
+          c.movieYear,
+          c.basePriceCr,
+          c.photoUrl || "",
+          c.boxOfficeSource,
+          c.isDisputedOrEstimated ? 1 : 0,
+          c.boxOfficeNote ?? null,
+          c.tagline ?? null,
+          JSON.stringify(c.popularMovies ?? [c.highestMovie]),
+          c.careerInfo ?? null,
+          c.productionBudgetCr ?? linkedMovie?.productionBudgetCr ?? null,
+          c.indiaNetCr ?? linkedMovie?.indiaNetCr ?? null,
+          c.indiaGrossCr ?? linkedMovie?.indiaGrossCr ?? null,
+          c.overseasGrossCr ?? linkedMovie?.overseasGrossCr ?? null,
+          c.verdict ?? linkedMovie?.verdict ?? null,
+          c.lastUpdated ?? "2026-12-15"
+        );
       }
+      for (const m of INITIAL_MOVIES) {
+        syncMovie.run(
+          m.id,
+          m.movieName,
+          m.releaseYear,
+          m.industry,
+          m.productionBudgetCr,
+          m.worldwideGrossCr,
+          m.indiaNetCr,
+          m.indiaGrossCr,
+          m.overseasGrossCr,
+          m.verdict,
+          m.source,
+          m.lastUpdated,
+          m.isEstimatedOrDisputed ? 1 : 0,
+          m.isProvisional ? 1 : 0,
+          m.financialNote ?? null,
+          JSON.stringify(m.leadCast ?? []),
+          m.director ?? null
+        );
+      }
+      db.exec("COMMIT;");
+    } catch (err) {
+      db.exec("ROLLBACK;");
+      throw err;
     }
 
     globalThis.__cineAuctionDb = db;
   }
   return globalThis.__cineAuctionDb;
+}
+
+function parseJsonArray(raw: unknown): string[] {
+  if (typeof raw !== "string" || !raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.map(String) : [];
+  } catch {
+    return [];
+  }
 }
 
 function rowToCelebrity(row: Record<string, unknown>): Celebrity {
@@ -114,19 +261,63 @@ function rowToCelebrity(row: Record<string, unknown>): Celebrity {
     isDisputedOrEstimated: Boolean(row.is_disputed_or_estimated),
     boxOfficeNote: row.box_office_note ? String(row.box_office_note) : undefined,
     tagline: row.tagline ? String(row.tagline) : undefined,
+    popularMovies: parseJsonArray(row.popular_movies),
+    careerInfo: row.career_info ? String(row.career_info) : undefined,
+    isActive: row.is_active === undefined ? true : Boolean(row.is_active),
+    productionBudgetCr:
+      row.production_budget_cr != null
+        ? Number(row.production_budget_cr)
+        : undefined,
+    indiaNetCr: row.india_net_cr != null ? Number(row.india_net_cr) : undefined,
+    indiaGrossCr:
+      row.india_gross_cr != null ? Number(row.india_gross_cr) : undefined,
+    overseasGrossCr:
+      row.overseas_gross_cr != null ? Number(row.overseas_gross_cr) : undefined,
+    verdict: row.verdict ? String(row.verdict) : undefined,
+    lastUpdated: row.last_updated ? String(row.last_updated) : "2026-12-15",
   };
 }
 
-export function getAllCelebrities(): Celebrity[] {
+function rowToMovie(row: Record<string, unknown>): MovieFinancial {
+  return {
+    id: String(row.id),
+    movieName: String(row.movie_name),
+    releaseYear: Number(row.release_year),
+    industry: row.industry as MovieFinancial["industry"],
+    productionBudgetCr:
+      row.production_budget_cr != null
+        ? Number(row.production_budget_cr)
+        : null,
+    worldwideGrossCr: Number(row.worldwide_gross_cr),
+    indiaNetCr: row.india_net_cr != null ? Number(row.india_net_cr) : null,
+    indiaGrossCr:
+      row.india_gross_cr != null ? Number(row.india_gross_cr) : null,
+    overseasGrossCr:
+      row.overseas_gross_cr != null ? Number(row.overseas_gross_cr) : null,
+    verdict: row.verdict as MovieFinancial["verdict"],
+    source: String(row.source),
+    lastUpdated: String(row.last_updated || "2026-12-15"),
+    isEstimatedOrDisputed: Boolean(row.is_estimated_or_disputed),
+    isProvisional: Boolean(row.is_provisional),
+    financialNote: row.financial_note
+      ? String(row.financial_note)
+      : undefined,
+    leadCast: parseJsonArray(row.lead_cast),
+    director: row.director ? String(row.director) : undefined,
+  };
+}
+
+export function getAllCelebrities(includeInactive = false): Celebrity[] {
   const db = getDb();
-  const rows = db
-    .prepare("SELECT * FROM celebrities ORDER BY highest_collection_cr DESC, name ASC")
-    .all() as Record<string, unknown>[];
+  const sql = includeInactive
+    ? "SELECT * FROM celebrities ORDER BY highest_collection_cr DESC, name ASC"
+    : "SELECT * FROM celebrities WHERE is_active = 1 ORDER BY highest_collection_cr DESC, name ASC";
+  const rows = db.prepare(sql).all() as Record<string, unknown>[];
   return rows.map(rowToCelebrity);
 }
 
-export function getCelebrityMap(): Record<string, Celebrity> {
-  const all = getAllCelebrities();
+export function getCelebrityMap(includeInactive = true): Record<string, Celebrity> {
+  const all = getAllCelebrities(includeInactive);
   return Object.fromEntries(all.map((c) => [c.id, c]));
 }
 
@@ -136,8 +327,10 @@ export function upsertCelebrity(celeb: Celebrity): Celebrity {
     INSERT INTO celebrities (
       id, name, category, industry, highest_movie, highest_collection_cr,
       movie_year, base_price_cr, photo_url, box_office_source,
-      is_disputed_or_estimated, box_office_note, tagline
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      is_disputed_or_estimated, box_office_note, tagline, popular_movies,
+      career_info, is_active, production_budget_cr, india_net_cr,
+      india_gross_cr, overseas_gross_cr, verdict, last_updated, is_custom
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
     ON CONFLICT(id) DO UPDATE SET
       name = excluded.name,
       category = excluded.category,
@@ -150,7 +343,17 @@ export function upsertCelebrity(celeb: Celebrity): Celebrity {
       box_office_source = excluded.box_office_source,
       is_disputed_or_estimated = excluded.is_disputed_or_estimated,
       box_office_note = excluded.box_office_note,
-      tagline = excluded.tagline
+      tagline = excluded.tagline,
+      popular_movies = excluded.popular_movies,
+      career_info = excluded.career_info,
+      is_active = excluded.is_active,
+      production_budget_cr = excluded.production_budget_cr,
+      india_net_cr = excluded.india_net_cr,
+      india_gross_cr = excluded.india_gross_cr,
+      overseas_gross_cr = excluded.overseas_gross_cr,
+      verdict = excluded.verdict,
+      last_updated = excluded.last_updated,
+      is_custom = 1
   `);
   stmt.run(
     celeb.id,
@@ -165,7 +368,16 @@ export function upsertCelebrity(celeb: Celebrity): Celebrity {
     celeb.boxOfficeSource || "Trade Reports",
     celeb.isDisputedOrEstimated ? 1 : 0,
     celeb.boxOfficeNote ?? null,
-    celeb.tagline ?? null
+    celeb.tagline ?? null,
+    JSON.stringify(celeb.popularMovies ?? [celeb.highestMovie]),
+    celeb.careerInfo ?? null,
+    celeb.isActive === false ? 0 : 1,
+    celeb.productionBudgetCr ?? null,
+    celeb.indiaNetCr ?? null,
+    celeb.indiaGrossCr ?? null,
+    celeb.overseasGrossCr ?? null,
+    celeb.verdict ?? null,
+    celeb.lastUpdated ?? "2026-12-15"
   );
   return celeb;
 }
@@ -174,42 +386,8 @@ export function bulkImportCelebrities(celebs: Celebrity[]): number {
   const db = getDb();
   db.exec("BEGIN IMMEDIATE;");
   try {
-    const stmt = db.prepare(`
-      INSERT INTO celebrities (
-        id, name, category, industry, highest_movie, highest_collection_cr,
-        movie_year, base_price_cr, photo_url, box_office_source,
-        is_disputed_or_estimated, box_office_note, tagline
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT(id) DO UPDATE SET
-        name = excluded.name,
-        category = excluded.category,
-        industry = excluded.industry,
-        highest_movie = excluded.highest_movie,
-        highest_collection_cr = excluded.highest_collection_cr,
-        movie_year = excluded.movie_year,
-        base_price_cr = excluded.base_price_cr,
-        photo_url = excluded.photo_url,
-        box_office_source = excluded.box_office_source,
-        is_disputed_or_estimated = excluded.is_disputed_or_estimated,
-        box_office_note = excluded.box_office_note,
-        tagline = excluded.tagline
-    `);
     for (const c of celebs) {
-      stmt.run(
-        c.id,
-        c.name,
-        c.category,
-        c.industry,
-        c.highestMovie,
-        c.highestCollectionCr,
-        c.movieYear,
-        c.basePriceCr,
-        c.photoUrl || "",
-        c.boxOfficeSource || "Imported Data",
-        c.isDisputedOrEstimated ? 1 : 0,
-        c.boxOfficeNote ?? null,
-        c.tagline ?? null
-      );
+      upsertCelebrity(c);
     }
     db.exec("COMMIT;");
     return celebs.length;
@@ -222,6 +400,103 @@ export function bulkImportCelebrities(celebs: Celebrity[]): number {
 export function deleteCelebrity(id: string): boolean {
   const db = getDb();
   const res = db.prepare("DELETE FROM celebrities WHERE id = ?").run(id);
+  return Number(res.changes) > 0;
+}
+
+export function getAllMovies(): MovieFinancial[] {
+  const db = getDb();
+  const rows = db
+    .prepare("SELECT * FROM movies ORDER BY worldwide_gross_cr DESC, release_year DESC")
+    .all() as Record<string, unknown>[];
+  return rows.map(rowToMovie);
+}
+
+export function getMovieById(id: string): MovieFinancial | null {
+  const db = getDb();
+  const row = db
+    .prepare("SELECT * FROM movies WHERE id = ?")
+    .get(id) as Record<string, unknown> | undefined;
+  return row ? rowToMovie(row) : null;
+}
+
+export function upsertMovie(movie: MovieFinancial): MovieFinancial {
+  const db = getDb();
+  db.prepare(`
+    INSERT INTO movies (
+      id, movie_name, release_year, industry, production_budget_cr,
+      worldwide_gross_cr, india_net_cr, india_gross_cr, overseas_gross_cr,
+      verdict, source, last_updated, is_estimated_or_disputed, is_provisional,
+      financial_note, lead_cast, director, is_custom
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+    ON CONFLICT(id) DO UPDATE SET
+      movie_name = excluded.movie_name,
+      release_year = excluded.release_year,
+      industry = excluded.industry,
+      production_budget_cr = excluded.production_budget_cr,
+      worldwide_gross_cr = excluded.worldwide_gross_cr,
+      india_net_cr = excluded.india_net_cr,
+      india_gross_cr = excluded.india_gross_cr,
+      overseas_gross_cr = excluded.overseas_gross_cr,
+      verdict = excluded.verdict,
+      source = excluded.source,
+      last_updated = excluded.last_updated,
+      is_estimated_or_disputed = excluded.is_estimated_or_disputed,
+      is_provisional = excluded.is_provisional,
+      financial_note = excluded.financial_note,
+      lead_cast = excluded.lead_cast,
+      director = excluded.director,
+      is_custom = 1
+  `).run(
+    movie.id,
+    movie.movieName,
+    movie.releaseYear,
+    movie.industry,
+    movie.productionBudgetCr ?? null,
+    movie.worldwideGrossCr,
+    movie.indiaNetCr ?? null,
+    movie.indiaGrossCr ?? null,
+    movie.overseasGrossCr ?? null,
+    movie.verdict,
+    movie.source,
+    movie.lastUpdated || "2026-12-15",
+    movie.isEstimatedOrDisputed ? 1 : 0,
+    movie.isProvisional ? 1 : 0,
+    movie.financialNote ?? null,
+    JSON.stringify(movie.leadCast ?? []),
+    movie.director ?? null
+  );
+
+  // Sync matching celebrities' highestMovie figures if this movie is their highestMovie
+  db.prepare(`
+    UPDATE celebrities
+    SET highest_collection_cr = ?,
+        production_budget_cr = ?,
+        india_net_cr = ?,
+        india_gross_cr = ?,
+        overseas_gross_cr = ?,
+        verdict = ?,
+        box_office_source = ?,
+        last_updated = ?
+    WHERE LOWER(highest_movie) = LOWER(?) AND highest_collection_cr <= ?
+  `).run(
+    movie.worldwideGrossCr,
+    movie.productionBudgetCr ?? null,
+    movie.indiaNetCr ?? null,
+    movie.indiaGrossCr ?? null,
+    movie.overseasGrossCr ?? null,
+    movie.verdict,
+    movie.source,
+    movie.lastUpdated || "2026-12-15",
+    movie.movieName,
+    movie.worldwideGrossCr
+  );
+
+  return movie;
+}
+
+export function deleteMovie(id: string): boolean {
+  const db = getDb();
+  const res = db.prepare("DELETE FROM movies WHERE id = ?").run(id);
   return Number(res.changes) > 0;
 }
 
@@ -256,11 +531,12 @@ export function listRecentRooms(): {
   status: string;
   playerCount: number;
   mode: string;
+  countdownSeconds: number;
   updatedAt: string;
 }[] {
   const db = getDb();
   const rows = db
-    .prepare("SELECT state_json FROM rooms ORDER BY updated_at DESC LIMIT 12")
+    .prepare("SELECT state_json FROM rooms ORDER BY updated_at DESC LIMIT 20")
     .all() as { state_json: string }[];
   return rows.map((r) => {
     const s = JSON.parse(r.state_json) as AuctionRoomState;
@@ -270,6 +546,7 @@ export function listRecentRooms(): {
       status: s.status,
       playerCount: s.players.filter((p) => !p.isSpectator).length,
       mode: s.settings.mode,
+      countdownSeconds: s.settings.countdownSeconds,
       updatedAt: s.updatedAt,
     };
   });
@@ -325,7 +602,6 @@ export function createRoom(input: {
     }
   );
 
-  // Preserve custom industries/categories if mode is Custom Category Auction
   if (
     mergedSettings.mode === "Custom Category Auction" ||
     mergedSettings.mode === "Random Celebrity Auction"
@@ -451,7 +727,6 @@ export function joinRoom(input: {
       return { ok: false, error: `Auction room "${code}" was not found.` };
     }
 
-    // Reconnection check
     if (input.existingPlayerId) {
       const existing = room.players.find((p) => p.id === input.existingPlayerId);
       if (existing) {
@@ -483,7 +758,6 @@ export function joinRoom(input: {
     }
 
     if (!isSpectator && room.status !== "lobby") {
-      // Allow late join if room has space, or match by name for reconnect
       const sameName = room.players.find(
         (p) =>
           p.name.toLowerCase() === input.playerName.trim().toLowerCase() && !p.isAi
@@ -569,7 +843,8 @@ export function updatePlayer(
 export function updateRoomSettings(
   code: string,
   hostPlayerId: string,
-  patch: Partial<AuctionSettings>
+  patch: Partial<AuctionSettings>,
+  isAdminOverride = false
 ): { ok: true; room: AuctionRoomState } | { ok: false; error: string } {
   const db = getDb();
   const celebs = getAllCelebrities();
@@ -580,7 +855,7 @@ export function updateRoomSettings(
       db.exec("ROLLBACK;");
       return { ok: false, error: "Room not found" };
     }
-    if (room.hostPlayerId !== hostPlayerId) {
+    if (!isAdminOverride && room.hostPlayerId !== hostPlayerId) {
       db.exec("ROLLBACK;");
       return { ok: false, error: "Only the host can change auction settings." };
     }
@@ -596,7 +871,6 @@ export function updateRoomSettings(
 
     room.settings = nextSettings;
 
-    // If still in lobby, re-sync player starting budgets and lot queue
     if (room.status === "lobby") {
       for (const p of room.players) {
         p.startingBudgetCr = nextSettings.startingBudgetCr;
@@ -758,7 +1032,7 @@ export function pauseAuction(
     }
     if (room.currentLot && room.currentLot.timerEndsAt) {
       room.currentLot.pausedRemainingMs = Math.max(
-        2000,
+        1000,
         room.currentLot.timerEndsAt - Date.now()
       );
       room.currentLot.timerEndsAt = null;
@@ -846,9 +1120,14 @@ export function placeBid(input: {
       return { ok: false, error: "Celebrity has already been sold." };
     }
 
-    if (lot.timerEndsAt && Date.now() > lot.timerEndsAt + 900) {
+    // Strict server-side timer validation: zero bids permitted after countdown reaches 0
+    if (lot.timerEndsAt && Date.now() > lot.timerEndsAt) {
       db.exec("ROLLBACK;");
-      return { ok: false, error: "Countdown has already expired for this lot." };
+      finalizeCurrentLot({ code: input.code, celebrityId: lot.celebrityId });
+      return {
+        ok: false,
+        error: "Countdown has closed for this lot. Winner has been finalized.",
+      };
     }
 
     const player = room.players.find((p) => p.id === input.playerId);
@@ -889,7 +1168,7 @@ export function placeBid(input: {
       };
     }
 
-    // Update current lot atomically and reset countdown timer
+    // Update current lot atomically and reset server countdown timer
     lot.currentBidCr = input.bidAmountCr;
     lot.highestBidderId = player.id;
     lot.highestBidderName = player.name;
@@ -932,7 +1211,7 @@ export function finalizeCurrentLot(input: {
   celebrityId?: string;
   actorPlayerId?: string;
   forceSkip?: boolean;
-  forceHammer?: boolean;
+  forceClose?: boolean;
 }): { ok: true; room: AuctionRoomState; outcome?: "SOLD" | "UNSOLD" } | { ok: false; error: string } {
   const db = getDb();
   const celebMap = getCelebrityMap();
@@ -954,19 +1233,18 @@ export function finalizeCurrentLot(input: {
       return { ok: true, room };
     }
     if (input.celebrityId && lot.celebrityId !== input.celebrityId) {
-      // Already finalized by another client — idempotent return
       db.exec("COMMIT;");
       return { ok: true, room };
     }
 
     const isHostOverride =
-      Boolean(input.forceSkip || input.forceHammer) &&
+      Boolean(input.forceSkip || input.forceClose) &&
       input.actorPlayerId === room.hostPlayerId;
 
     if (
       !isHostOverride &&
       lot.timerEndsAt &&
-      Date.now() < lot.timerEndsAt - 300
+      Date.now() < lot.timerEndsAt - 100
     ) {
       db.exec("ROLLBACK;");
       return { ok: false, error: "Countdown has not expired yet." };
@@ -1031,7 +1309,7 @@ export function finalizeCurrentLot(input: {
 
     if (nextIdx < activeQueue.length) {
       room.currentLotIndex = nextIdx;
-      const nextLot = makeLotState(
+      room.currentLot = makeLotState(
         activeQueue[nextIdx],
         nextIdx + 1,
         activeQueue.length,
@@ -1040,14 +1318,9 @@ export function finalizeCurrentLot(input: {
         celebMap,
         lastResult
       );
-      // Add 2.5s buffer so players see SOLD/UNSOLD hammer banner before next countdown runs down
-      if (nextLot.timerEndsAt) nextLot.timerEndsAt += 2500;
-      room.currentLot = nextLot;
     } else {
       room.currentLot = null;
       if (lot.round === 1 && room.unsoldQueue.length > 0) {
-        // Pause cleanly before optional Unsold Round, storing lastResult in a lightweight way?
-        // Actually set status to "paused" and currentLotIndex = activeQueue.length so host can launch Unsold Round or Finish!
         room.currentLotIndex = activeQueue.length;
         room.status = "paused";
       } else {

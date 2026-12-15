@@ -5,11 +5,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Award,
+  BarChart3,
   BookOpen,
+  Clapperboard,
   Crown,
   Database,
   Film,
-  Gavel,
+  Flame,
   Home,
   Menu,
   Music,
@@ -18,7 +20,9 @@ import {
   Settings,
   Shield,
   SlidersHorizontal,
+  Sparkles,
   Trophy,
+  UserCheck,
   UserPlus,
   Users,
   Volume2,
@@ -31,9 +35,13 @@ import { formatCr } from "@/lib/auction-utils";
 
 const NAV_ITEMS = [
   { href: "/", label: "Home", icon: Home },
-  { href: "/arena", label: "Live Arena", icon: Gavel },
+  { href: "/arena", label: "Live Arena", icon: Flame },
+  { href: "/heroes", label: "Heroes", icon: UserCheck },
+  { href: "/heroines", label: "Heroines", icon: Sparkles },
+  { href: "/directors", label: "Directors", icon: Clapperboard },
+  { href: "/movies", label: "Box Office 2026", icon: BarChart3 },
+  { href: "/celebrities", label: "All Stars", icon: Database },
   { href: "/lobby", label: "Lobby", icon: Radio },
-  { href: "/celebrities", label: "Celebrities", icon: Database },
   { href: "/my-team", label: "My Team", icon: Film },
   { href: "/teams", label: "All Teams", icon: Users },
   { href: "/leaderboard", label: "Leaderboard", icon: Trophy },
@@ -60,7 +68,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen flex flex-col cinema-spotlight">
       {/* Top Broadcast Header */}
-      <header className="sticky top-0 z-40 border-b border-amber-500/20 bg-zinc-950/85 backdrop-blur-xl">
+      <header className="sticky top-0 z-40 border-b border-amber-500/20 bg-zinc-950/90 backdrop-blur-xl">
         <div className="mx-auto max-w-[1440px] px-4 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Link href="/" className="flex items-center gap-2.5 group">
@@ -79,15 +87,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           {/* Primary Desktop Nav */}
-          <nav className="hidden xl:flex items-center gap-1">
-            {NAV_ITEMS.slice(0, 9).map((item) => {
+          <nav className="hidden xl:flex items-center gap-0.5">
+            {NAV_ITEMS.slice(0, 11).map((item) => {
               const Icon = item.icon;
               const active = pathname === item.href;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                  className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
                     active
                       ? "bg-amber-500/20 text-amber-300 border border-amber-400/40"
                       : "text-zinc-300 hover:text-amber-200 hover:bg-white/5"
@@ -226,7 +234,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Mobile / Tablet Navigation Drawer */}
       {drawerOpen && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm xl:hidden flex justify-end">
-          <div className="w-72 bg-zinc-950 border-l border-amber-500/25 h-full p-5 overflow-y-auto flex flex-col gap-2">
+          <div className="w-72 bg-zinc-950 border-l border-amber-500/25 h-full p-5 overflow-y-auto flex flex-col gap-1.5">
             <div className="flex items-center justify-between mb-3 pb-3 border-b border-zinc-800">
               <span className="font-display font-bold gold-gradient-text">
                 CINE AUCTION
@@ -264,7 +272,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   key={item.href}
                   href={item.href}
                   onClick={() => setDrawerOpen(false)}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium ${
+                  className={`flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium ${
                     active
                       ? "bg-amber-500/20 text-amber-300 border border-amber-400/40"
                       : "text-zinc-300 hover:bg-zinc-900"
@@ -287,11 +295,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Mobile Bottom Quick Bar */}
       <nav className="fixed bottom-0 inset-x-0 z-30 md:hidden bg-zinc-950/95 border-t border-amber-500/20 backdrop-blur-lg grid grid-cols-5 h-16">
         {[
-          { href: "/", label: "Home", icon: Home },
-          { href: "/arena", label: "Arena", icon: Gavel },
-          { href: "/my-team", label: "My Team", icon: Film },
-          { href: "/leaderboard", label: "Ranks", icon: Trophy },
-          { href: "/celebrities", label: "Stars", icon: Database },
+          { href: "/arena", label: "Arena", icon: Flame },
+          { href: "/heroes", label: "Heroes", icon: UserCheck },
+          { href: "/heroines", label: "Heroines", icon: Sparkles },
+          { href: "/directors", label: "Directors", icon: Clapperboard },
+          { href: "/movies", label: "2026 BO", icon: BarChart3 },
         ].map((item) => {
           const Icon = item.icon;
           const active = pathname === item.href;

@@ -59,7 +59,7 @@ export async function GET(
             maybeExecuteAiBid(current, getCelebrityMap());
           }
         }
-      }, 950);
+      }, 400);
 
       const keepAliveInterval = setInterval(() => {
         if (closed) return;

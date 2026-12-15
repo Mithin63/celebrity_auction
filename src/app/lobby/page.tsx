@@ -8,7 +8,7 @@ import {
   Copy,
   Crown,
   Eye,
-  Gavel,
+  Flame,
   Play,
   Settings,
   Share2,
@@ -235,7 +235,7 @@ function LobbyContent() {
               href="/arena"
               className="gold-button inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm"
             >
-              <Gavel className="h-4 w-4" /> Enter Live Auction Arena
+              <Flame className="h-4 w-4" /> Enter Live Auction Arena
             </Link>
           )}
 

@@ -13,6 +13,7 @@ import {
   AuctionRoomState,
   AuctionSettings,
   Celebrity,
+  MovieFinancial,
   RoomPlayer,
 } from "@/types/auction";
 import { audioEngine } from "@/lib/audio";
@@ -27,6 +28,10 @@ interface AuctionContextValue {
   celebrityMap: Record<string, Celebrity>;
   loadingCelebrities: boolean;
   refreshCelebrities: () => Promise<void>;
+
+  movies: MovieFinancial[];
+  loadingMovies: boolean;
+  refreshMovies: () => Promise<void>;
 
   room: AuctionRoomState | null;
   roomCode: string | null;
@@ -70,7 +75,7 @@ interface AuctionContextValue {
       | "pause"
       | "resume"
       | "skip"
-      | "hammer"
+      | "close_lot"
       | "expire"
       | "unsold_round"
       | "complete"
@@ -95,6 +100,8 @@ const AuctionContext = createContext<AuctionContextValue | null>(null);
 export function AuctionProvider({ children }: { children: React.ReactNode }) {
   const [celebrities, setCelebrities] = useState<Celebrity[]>([]);
   const [loadingCelebrities, setLoadingCelebrities] = useState(true);
+  const [movies, setMovies] = useState<MovieFinancial[]>([]);
+  const [loadingMovies, setLoadingMovies] = useState(true);
 
   const [roomCode, setRoomCode] = useState<string | null>(null);
   const [playerId, setPlayerId] = useState<string | null>(null);
@@ -123,6 +130,20 @@ export function AuctionProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const refreshMovies = useCallback(async () => {
+    try {
+      const res = await fetch("/api/movies", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        setMovies(data.movies || []);
+      }
+    } catch (err) {
+      console.error("Failed to fetch movies:", err);
+    } finally {
+      setLoadingMovies(false);
+    }
+  }, []);
+
   useEffect(() => {
     let active = true;
     fetch("/api/celebrities", { cache: "no-store" })
@@ -134,6 +155,17 @@ export function AuctionProvider({ children }: { children: React.ReactNode }) {
       .finally(() => {
         if (active) setLoadingCelebrities(false);
       });
+
+    fetch("/api/movies", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data?.movies) setMovies(data.movies);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoadingMovies(false);
+      });
+
     return () => {
       active = false;
     };
@@ -480,6 +512,9 @@ export function AuctionProvider({ children }: { children: React.ReactNode }) {
         celebrityMap,
         loadingCelebrities,
         refreshCelebrities,
+        movies,
+        loadingMovies,
+        refreshMovies,
         room,
         roomCode,
         playerId,

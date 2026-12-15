@@ -6,16 +6,19 @@ import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import {
   Award,
+  BarChart3,
   Bot,
+  Clapperboard,
   Crown,
   Database,
   Film,
   Flame,
-  Gavel,
   Layers,
   PlusCircle,
+  Shield,
   Sparkles,
   Trophy,
+  UserCheck,
   UserPlus,
   Users,
 } from "lucide-react";
@@ -26,12 +29,22 @@ import { AUCTION_CATEGORIES, FILM_INDUSTRIES } from "@/types/auction";
 
 export default function HomePage() {
   const router = useRouter();
-  const { celebrities, room, createRoom } = useAuction();
+  const { celebrities, movies, room, createRoom } = useAuction();
   const [startingDemo, setStartingDemo] = useState(false);
 
   const marqueeStars = celebrities
     .filter((c) => c.photoUrl)
     .slice(0, 8);
+
+  const heroesCount = celebrities.filter(
+    (c) => c.category === "Male Actors (Heroes)"
+  ).length;
+  const heroinesCount = celebrities.filter(
+    (c) => c.category === "Female Actors (Heroines)"
+  ).length;
+  const directorsCount = celebrities.filter(
+    (c) => c.category === "Directors"
+  ).length;
 
   const handleQuickDemo = async () => {
     setStartingDemo(true);
@@ -70,7 +83,7 @@ export default function HomePage() {
               className="inline-flex items-center gap-2 rounded-full border border-amber-400/40 bg-amber-500/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-amber-300"
             >
               <Sparkles className="h-3.5 w-3.5" />
-              Live IPL-Style Indian Cinema Fantasy Auction
+              2026 Live Cinema Fantasy Auction • Updated Dec 15, 2026
             </motion.div>
 
             <motion.h1
@@ -86,10 +99,10 @@ export default function HomePage() {
             </motion.h1>
 
             <p className="text-zinc-300 text-sm sm:text-base max-w-2xl leading-relaxed">
-              Draft pan-India superstars, visionary directors, iconic villains, and
-              chart-topping composers across Tollywood, Bollywood, Kollywood,
-              Mollywood &amp; Sandalwood. Outbid friends in real time with
-              custom budgets, atomic bidding, and live box-office ROI scoring.
+              Draft superstars, heroines, and visionary directors across
+              Bollywood, Tollywood, Kollywood, Mollywood, Sandalwood, Hollywood
+              &amp; Regional Indian Cinema. Outbid rivals in real time with 5s
+              blitz or standard timers and verified 2026 box office financials.
             </p>
 
             <div className="flex flex-wrap gap-3 pt-1">
@@ -123,7 +136,7 @@ export default function HomePage() {
                   href={room.status === "lobby" ? "/lobby" : "/arena"}
                   className="inline-flex items-center gap-2 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-5 py-3 text-sm font-semibold text-emerald-200 hover:bg-emerald-500/25 transition"
                 >
-                  <Gavel className="h-4 w-4" />
+                  <Flame className="h-4 w-4" />
                   Resume Room ({room.code})
                 </Link>
               )}
@@ -133,27 +146,27 @@ export default function HomePage() {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4">
               <div className="rounded-2xl bg-black/40 border border-white/10 p-3.5">
                 <div className="text-2xl font-display font-bold text-amber-300">
-                  {celebrities.length || 334}+
+                  {celebrities.length || 413}+
                 </div>
-                <div className="text-xs text-zinc-400">Unique Film Icons</div>
-              </div>
-              <div className="rounded-2xl bg-black/40 border border-white/10 p-3.5">
-                <div className="text-2xl font-display font-bold text-amber-300">
-                  {AUCTION_CATEGORIES.length}
-                </div>
-                <div className="text-xs text-zinc-400">Cinema Categories</div>
+                <div className="text-xs text-zinc-400">Verified Personalities</div>
               </div>
               <div className="rounded-2xl bg-black/40 border border-white/10 p-3.5">
                 <div className="text-2xl font-display font-bold text-amber-300">
                   {FILM_INDUSTRIES.length}
                 </div>
-                <div className="text-xs text-zinc-400">Indian Industries</div>
+                <div className="text-xs text-zinc-400">Film Industries</div>
               </div>
               <div className="rounded-2xl bg-black/40 border border-white/10 p-3.5">
                 <div className="text-2xl font-display font-bold text-amber-300">
-                  2–20
+                  {movies.length || 46}+
                 </div>
-                <div className="text-xs text-zinc-400">Live Players + Spectators</div>
+                <div className="text-xs text-zinc-400">2026 Tracked Movies</div>
+              </div>
+              <div className="rounded-2xl bg-black/40 border border-white/10 p-3.5">
+                <div className="text-2xl font-display font-bold text-amber-300">
+                  5s–30s
+                </div>
+                <div className="text-xs text-zinc-400">Server-Locked Timers</div>
               </div>
             </div>
           </div>
@@ -196,48 +209,91 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Auction Experience Pillars */}
-      <section className="grid md:grid-cols-3 gap-4">
-        <div className="glass-card rounded-2xl p-6 space-y-2.5">
-          <div className="h-10 w-10 rounded-xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-amber-300">
-            <Gavel className="h-5 w-5" />
+      {/* Primary Dedicated Category Portals: HEROES, HEROINES, DIRECTORS + 2026 BOX OFFICE */}
+      <section className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <Link
+          href="/heroes"
+          className="glass-card rounded-3xl p-6 space-y-3 border border-amber-400/30 hover:border-amber-400 transition group"
+        >
+          <div className="flex items-center justify-between">
+            <div className="h-11 w-11 rounded-2xl bg-amber-500/15 border border-amber-400/35 flex items-center justify-center text-amber-300 group-hover:scale-110 transition-transform">
+              <UserCheck className="h-5 w-5" />
+            </div>
+            <span className="font-mono text-xs px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 font-bold">
+              {heroesCount} Profiles
+            </span>
           </div>
-          <h3 className="font-display text-lg font-bold text-amber-200">
-            Real-Time IPL Bidding Stage
-          </h3>
-          <p className="text-sm text-zinc-400 leading-relaxed">
-            Live synchronized countdown timers (10–30s), atomic bid locking,
-            custom ₹1–₹10 Cr paddles, SOLD &amp; UNSOLD stamps, and Round 2 unsold
-            redemption.
+          <h2 className="font-display text-xl font-bold gold-gradient-text">
+            HEROES
+          </h2>
+          <p className="text-xs text-zinc-400 leading-relaxed">
+            Explore male lead stars across Tollywood, Bollywood, Kollywood,
+            Mollywood, Sandalwood, Hollywood &amp; Regional cinema.
           </p>
-        </div>
+        </Link>
 
-        <div className="glass-card rounded-2xl p-6 space-y-2.5">
-          <div className="h-10 w-10 rounded-xl bg-red-500/15 border border-red-400/30 flex items-center justify-center text-red-300">
-            <Film className="h-5 w-5" />
+        <Link
+          href="/heroines"
+          className="glass-card rounded-3xl p-6 space-y-3 border border-rose-400/30 hover:border-rose-400 transition group"
+        >
+          <div className="flex items-center justify-between">
+            <div className="h-11 w-11 rounded-2xl bg-rose-500/15 border border-rose-400/35 flex items-center justify-center text-rose-300 group-hover:scale-110 transition-transform">
+              <Sparkles className="h-5 w-5" />
+            </div>
+            <span className="font-mono text-xs px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-300 font-bold">
+              {heroinesCount} Profiles
+            </span>
           </div>
-          <h3 className="font-display text-lg font-bold text-amber-200">
-            Dream Movie Lineup Builder
-          </h3>
-          <p className="text-sm text-zinc-400 leading-relaxed">
-            Assemble a complete crew: Hero, Heroine, Director, Composer, Villain,
-            2 Supporting Actors, Comedian, Cinematographer &amp; Editor under a
-            custom movie title.
+          <h2 className="font-display text-xl font-bold text-rose-200">
+            HEROINES
+          </h2>
+          <p className="text-xs text-zinc-400 leading-relaxed">
+            Browse leading actresses with industry filters, popular movies,
+            career highlights, and verified worldwide collections.
           </p>
-        </div>
+        </Link>
 
-        <div className="glass-card rounded-2xl p-6 space-y-2.5">
-          <div className="h-10 w-10 rounded-xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-emerald-300">
-            <Trophy className="h-5 w-5" />
+        <Link
+          href="/directors"
+          className="glass-card rounded-3xl p-6 space-y-3 border border-emerald-400/30 hover:border-emerald-400 transition group"
+        >
+          <div className="flex items-center justify-between">
+            <div className="h-11 w-11 rounded-2xl bg-emerald-500/15 border border-emerald-400/35 flex items-center justify-center text-emerald-300 group-hover:scale-110 transition-transform">
+              <Clapperboard className="h-5 w-5" />
+            </div>
+            <span className="font-mono text-xs px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 font-bold">
+              {directorsCount} Profiles
+            </span>
           </div>
-          <h3 className="font-display text-lg font-bold text-amber-200">
-            4 Winning Modes &amp; ROI Score
-          </h3>
-          <p className="text-sm text-zinc-400 leading-relaxed">
-            Compete for Highest Combined Collection, Best Budget Management,
-            Highest ROI (Collection ÷ Spend), or Best Complete Movie Team.
+          <h2 className="font-display text-xl font-bold text-emerald-200">
+            DIRECTORS
+          </h2>
+          <p className="text-xs text-zinc-400 leading-relaxed">
+            Discover master Indian &amp; Hollywood filmmakers with career filmography
+            and 2026 box office track records.
           </p>
-        </div>
+        </Link>
+
+        <Link
+          href="/movies"
+          className="glass-card rounded-3xl p-6 space-y-3 border border-amber-400/30 hover:border-amber-400 transition group"
+        >
+          <div className="flex items-center justify-between">
+            <div className="h-11 w-11 rounded-2xl bg-red-500/15 border border-red-400/35 flex items-center justify-center text-red-300 group-hover:scale-110 transition-transform">
+              <BarChart3 className="h-5 w-5" />
+            </div>
+            <span className="font-mono text-xs px-2.5 py-1 rounded-full bg-red-500/15 text-red-300 font-bold">
+              Dec 2026
+            </span>
+          </div>
+          <h2 className="font-display text-xl font-bold text-amber-200">
+            2026 BOX OFFICE
+          </h2>
+          <p className="text-xs text-zinc-400 leading-relaxed">
+            Budgets, India Net, India Gross, Overseas, Worldwide totals, and
+            Verdicts updated to 15 December 2026.
+          </p>
+        </Link>
       </section>
 
       {/* Quick Navigation Hub */}
@@ -248,32 +304,35 @@ export default function HomePage() {
               Explore All Auction Arenas &amp; Tools
             </h2>
             <p className="text-xs text-zinc-400">
-              Jump directly to any stage of your Cine Auction event
+              {AUCTION_CATEGORIES.length} auction categories • Seamless live
+              multiplayer synchronization
             </p>
           </div>
           <Link
             href="/celebrities"
             className="text-xs font-semibold text-amber-300 hover:underline flex items-center gap-1"
           >
-            <Database className="h-3.5 w-3.5" /> Browse all {celebrities.length}{" "}
-            celebrities →
+            <Database className="h-3.5 w-3.5" /> Browse full{" "}
+            {celebrities.length}-star catalog →
           </Link>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
           {[
-            { href: "/create", title: "Create Auction Room", desc: "Host 2–20 players or AI demo", icon: PlusCircle },
+            { href: "/create", title: "Create Auction Room", desc: "5s blitz or 10–30s timers", icon: PlusCircle },
             { href: "/join", title: "Join Auction Room", desc: "Enter 6-char code or spectate", icon: UserPlus },
             { href: "/lobby", title: "Multiplayer Lobby", desc: "Ready status & invite link", icon: Users },
-            { href: "/arena", title: "Live Auction Arena", desc: "Real-time bidding & gavel", icon: Flame },
-            { href: "/celebrities", title: "Celebrity Database", desc: "330+ stars & box office data", icon: Database },
-            { href: "/settings", title: "Auction Settings", desc: "Modes, budgets & team slots", icon: Layers },
+            { href: "/arena", title: "Live Auction Arena", desc: "Real-time Place Bid stage", icon: Flame },
+            { href: "/heroes", title: "Heroes Directory", desc: "7-industry male star filters", icon: UserCheck },
+            { href: "/heroines", title: "Heroines Directory", desc: "7-industry actress filters", icon: Sparkles },
+            { href: "/directors", title: "Directors Directory", desc: "7-industry filmmaker filters", icon: Clapperboard },
+            { href: "/movies", title: "2026 Movie Financials", desc: "Budgets, Net, Gross & Verdicts", icon: BarChart3 },
             { href: "/my-team", title: "My Dream Team", desc: "Movie title & squad lineup", icon: Film },
             { href: "/leaderboard", title: "Live Leaderboard", desc: "ROI scores & team rankings", icon: Trophy },
             { href: "/teams", title: "All Player Teams", desc: "Inspect rival franchises", icon: Crown },
-            { href: "/unsold", title: "Unsold Celebrities", desc: "Round 2 redemption pool", icon: Gavel },
+            { href: "/unsold", title: "Unsold Celebrities", desc: "Round 2 redemption pool", icon: Layers },
             { href: "/results", title: "Final Results", desc: "Trophy ceremony & exports", icon: Award },
-            { href: "/admin", title: "Admin Dashboard", desc: "Edit stars, CSV/JSON & host ops", icon: ShieldIcon },
+            { href: "/admin", title: "Admin Dashboard", desc: "Auth CRUD, movies & host ops", icon: Shield },
           ].map((card) => {
             const Icon = card.icon;
             return (
@@ -294,8 +353,4 @@ export default function HomePage() {
       </section>
     </div>
   );
-}
-
-function ShieldIcon(props: { className?: string }) {
-  return <Crown {...props} />;
 }

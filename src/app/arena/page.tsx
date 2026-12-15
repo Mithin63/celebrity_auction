@@ -7,11 +7,11 @@ import confetti from "canvas-confetti";
 import {
   AlertCircle,
   Award,
+  CheckCircle2,
   Clock,
+  Coins,
   Crown,
   Flame,
-  Gavel,
-  Hammer,
   Pause,
   Play,
   RefreshCw,
@@ -164,7 +164,7 @@ export default function LiveArenaPage() {
   if (!room) {
     return (
       <div className="max-w-xl mx-auto glass-card rounded-3xl p-8 text-center space-y-4">
-        <Gavel className="h-12 w-12 text-amber-400 mx-auto" />
+        <Flame className="h-12 w-12 text-amber-400 mx-auto" />
         <h1 className="font-display text-2xl font-bold text-white">
           Live Auction Arena
         </h1>
@@ -213,7 +213,7 @@ export default function LiveArenaPage() {
           Auction Concluded!
         </h1>
         <p className="text-sm text-zinc-300">
-          All lots have been hammered. Head to the Final Results ceremony to
+          All lots have been closed. Head to the Final Results ceremony to
           crown the winning studio!
         </p>
         <div className="flex flex-wrap justify-center gap-3">
@@ -243,6 +243,7 @@ export default function LiveArenaPage() {
     !currentPlayer?.isSpectator &&
     !isPaused &&
     Boolean(currentLot) &&
+    remainingSec > 0 &&
     currentLot?.highestBidderId !== currentPlayer?.id;
 
   const handlePlaceBid = async (amountCr: number) => {
@@ -260,7 +261,7 @@ export default function LiveArenaPage() {
   };
 
   const handleControl = async (
-    action: "pause" | "resume" | "hammer" | "skip" | "unsold_round" | "complete",
+    action: "pause" | "resume" | "close_lot" | "skip" | "unsold_round" | "complete",
     extra?: { celebrityId?: string }
   ) => {
     if (controlling) return;
@@ -312,7 +313,7 @@ export default function LiveArenaPage() {
                     : "text-red-500"
                 }`}
               >
-                {stampResult.outcome}!
+                {stampResult.outcome === "SOLD" ? "SOLD!" : "AUCTION CLOSED"}
               </div>
               <div className="mt-2 text-lg font-bold text-white">
                 {celebrityMap[stampResult.celebrityId]?.name}
@@ -325,8 +326,8 @@ export default function LiveArenaPage() {
                   </span>
                 </div>
               ) : (
-                <div className="text-sm text-zinc-400 mt-1">
-                  Moves to Unsold Redemption Pool
+                <div className="text-sm text-red-300 font-semibold mt-1">
+                  UNSOLD — Moves to Unsold Redemption Pool
                 </div>
               )}
               <div className="mt-2 text-[10px] uppercase tracking-widest text-zinc-500">
@@ -390,13 +391,13 @@ export default function LiveArenaPage() {
                   whileTap={{ scale: 0.94 }}
                   disabled={controlling}
                   onClick={() =>
-                    handleControl("hammer", {
+                    handleControl("close_lot", {
                       celebrityId: currentLot.celebrityId,
                     })
                   }
                   className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600/25 border border-emerald-400/40 px-3 py-1.5 text-xs font-semibold text-emerald-200 hover:bg-emerald-600/35 disabled:opacity-50"
                 >
-                  <Hammer className="h-3.5 w-3.5" /> Hammer Now
+                  <CheckCircle2 className="h-3.5 w-3.5" /> Close Lot
                 </motion.button>
                 <motion.button
                   whileTap={{ scale: 0.94 }}
@@ -655,9 +656,8 @@ export default function LiveArenaPage() {
                             }
                             className="gold-button w-full rounded-xl py-3.5 text-sm flex items-center justify-center gap-2"
                           >
-                            <Gavel className="h-4 w-4" />
-                            Open Bid at Base Price (
-                            {formatCr(currentLot.startingPriceCr)})
+                            <Coins className="h-4 w-4" />
+                            Place Bid • {formatCr(currentLot.startingPriceCr)}
                           </motion.button>
                         ) : (
                           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -678,7 +678,7 @@ export default function LiveArenaPage() {
                                   className="gold-button rounded-xl py-3 px-2 text-xs sm:text-sm flex flex-col items-center justify-center leading-tight"
                                 >
                                   <span className="font-extrabold">
-                                    +₹{inc} Cr
+                                    Place Bid +₹{inc} Cr
                                   </span>
                                   <span className="font-mono text-[10px] opacity-85">
                                     ({formatCr(nextAmt)})

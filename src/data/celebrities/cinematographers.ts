@@ -392,7 +392,7 @@ export const CINEMATOGRAPHERS: Celebrity[] = [
     highestCollectionCr: 97,
     movieYear: 2006,
     basePriceCr: 10,
-    photoUrl: "",
+    photoUrl: "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/Binod-Pradhan-.jpg/330px-Binod-Pradhan-.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
     boxOfficeSource: "Box Office India / Wikipedia",
     isDisputedOrEstimated: false,
     tagline: "Devdas & RDB Legend",

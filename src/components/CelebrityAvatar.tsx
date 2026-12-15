@@ -9,6 +9,8 @@ const INDUSTRY_GRADIENTS: Record<FilmIndustry, string> = {
   Kollywood: "from-orange-900/80 via-amber-950/80 to-zinc-950",
   Mollywood: "from-emerald-900/80 via-teal-950/80 to-zinc-950",
   Sandalwood: "from-purple-900/80 via-indigo-950/80 to-zinc-950",
+  Hollywood: "from-sky-900/80 via-blue-950/80 to-zinc-950",
+  "Other Indian Film Industries": "from-pink-900/80 via-fuchsia-950/80 to-zinc-950",
 };
 
 const CATEGORY_GLYPH: Record<CelebrityCategory, string> = {

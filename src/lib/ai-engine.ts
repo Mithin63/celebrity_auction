@@ -26,16 +26,18 @@ export function maybeExecuteAiBid(
 
   const now = Date.now();
   const remainingMs = lot.timerEndsAt - now;
-  // Wait until the 2.2s SOLD/UNSOLD stamp celebration finishes before AI places opening bids
-  if (remainingMs <= 400 || remainingMs > room.settings.countdownSeconds * 1000 + 200) {
+  const totalMs = (room.settings.countdownSeconds || 15) * 1000;
+  const minInitialWaitMs = totalMs <= 5500 ? 700 : 1800;
+
+  if (remainingMs <= 350 || remainingMs > totalMs - minInitialWaitMs) {
     return room;
   }
 
   const cooldowns = getAiCooldowns();
   const key = `${room.code}:${lot.celebrityId}:${lot.bidCount}`;
   const lastAttempt = cooldowns[key] || 0;
-  // Pace AI decisions so user can watch and react naturally
-  if (now - lastAttempt < 2100) return room;
+  const minPaceMs = totalMs <= 5500 ? 900 : 2000;
+  if (now - lastAttempt < minPaceMs) return room;
   cooldowns[key] = now;
 
   const celeb = celebMap[lot.celebrityId];
@@ -51,7 +53,6 @@ export function maybeExecuteAiBid(
 
   if (aiPlayers.length === 0) return room;
 
-  // Deterministic-ish fair valuation per AI player
   const budgetScale = room.settings.startingBudgetCr / 300;
   const starMultiplier =
     celeb.highestCollectionCr >= 1000
@@ -62,14 +63,16 @@ export function maybeExecuteAiBid(
       ? 1.8
       : 1.4;
 
-  // Shuffle AI candidates
   const shuffled = [...aiPlayers].sort(() => Math.random() - 0.5);
 
   for (const ai of shuffled) {
-    // Check AI's current purchased team to see if they still need this category
     const aiPurchased: Celebrity[] = [];
     for (const l of Object.values(room.lots)) {
-      if (l.status === "Sold" && l.soldToPlayerId === ai.id && celebMap[l.celebrityId]) {
+      if (
+        l.status === "Sold" &&
+        l.soldToPlayerId === ai.id &&
+        celebMap[l.celebrityId]
+      ) {
         aiPurchased.push(celebMap[l.celebrityId]);
       }
     }
@@ -82,7 +85,11 @@ export function maybeExecuteAiBid(
     const needsCategory = haveForCat < reqForCat;
 
     const maxWilling = Math.min(
-      ai.remainingBudgetCr - Math.max(0, (progress.requiredSlots - progress.filledRequiredSlots - 1) * 5),
+      ai.remainingBudgetCr -
+        Math.max(
+          0,
+          (progress.requiredSlots - progress.filledRequiredSlots - 1) * 5
+        ),
       Math.round(
         celeb.basePriceCr *
           starMultiplier *
@@ -98,8 +105,7 @@ export function maybeExecuteAiBid(
         : lot.currentBidCr + (Math.random() > 0.75 ? increment * 2 : increment);
 
     if (nextBid <= maxWilling && nextBid <= ai.remainingBudgetCr) {
-      // Slightly higher chance to bid when no one has bid yet or under 6s left
-      const urgency = remainingMs < 6500 ? 0.85 : 0.55;
+      const urgency = remainingMs < 3500 ? 0.85 : 0.58;
       if (Math.random() < urgency) {
         const res = placeBid({
           code: room.code,

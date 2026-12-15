@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isAdminAuthorized } from "@/lib/admin-auth";
 import {
   completeAuction,
   finalizeCurrentLot,
+  getRoom,
   pauseAuction,
   restartAuction,
   resumeAuction,
@@ -17,7 +19,13 @@ export async function POST(
     const { code } = await ctx.params;
     const body = await req.json();
     const action = String(body.action || "");
-    const playerId = String(body.playerId || "");
+    let playerId = String(body.playerId || "");
+
+    // Allow authenticated Admin operations even if not acting from host browser session
+    if (!playerId && isAdminAuthorized(req)) {
+      const r = getRoom(code);
+      if (r) playerId = r.hostPlayerId;
+    }
 
     let res;
     switch (action) {
@@ -38,12 +46,12 @@ export async function POST(
           forceSkip: true,
         });
         break;
-      case "hammer":
+      case "close_lot":
         res = finalizeCurrentLot({
           code,
           celebrityId: body.celebrityId,
           actorPlayerId: playerId,
-          forceHammer: true,
+          forceClose: true,
         });
         break;
       case "expire":

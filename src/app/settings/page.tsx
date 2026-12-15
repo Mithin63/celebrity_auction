@@ -174,14 +174,14 @@ export default function SettingsPage() {
               onChange={(e) =>
                 setForm((s) => ({
                   ...s,
-                  countdownSeconds: Number(e.target.value) as 10 | 15 | 20 | 30,
+                  countdownSeconds: Number(e.target.value) as 5 | 10 | 15 | 20 | 30,
                 }))
               }
               className="w-full rounded-xl bg-black/50 border border-zinc-700 px-3 py-2 text-white disabled:opacity-60"
             >
-              {[10, 15, 20, 30].map((sec) => (
+              {[5, 10, 15, 20, 30].map((sec) => (
                 <option key={sec} value={sec}>
-                  {sec} seconds
+                  {sec} seconds{sec === 5 ? " (Blitz)" : ""}
                 </option>
               ))}
             </select>

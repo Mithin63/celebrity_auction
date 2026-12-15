@@ -467,7 +467,7 @@ export const COMEDIANS: Celebrity[] = [
     highestCollectionCr: 55,
     movieYear: 2020,
     basePriceCr: 7,
-    photoUrl: "",
+    photoUrl: "https://upload.wikimedia.org/wikipedia/commons/4/48/Karunas.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
     boxOfficeSource: "Trade Reports / Wikipedia",
     isDisputedOrEstimated: true,
     boxOfficeNote: "OTT premiere; theatrical hits include Vasool Raja MBBS",

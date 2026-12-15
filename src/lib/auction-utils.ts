@@ -67,6 +67,18 @@ export function applyAuctionModePreset(
         industries: ["Sandalwood"],
         categories: [...AUCTION_CATEGORIES],
       };
+    case "Hollywood Auction":
+      return {
+        ...base,
+        industries: ["Hollywood"],
+        categories: [...AUCTION_CATEGORIES],
+      };
+    case "Other Indian Cinema Auction":
+      return {
+        ...base,
+        industries: ["Other Indian Film Industries"],
+        categories: [...AUCTION_CATEGORIES],
+      };
     case "Heroes Only Auction":
       return {
         ...base,
@@ -98,11 +110,14 @@ export function buildLotQueue(
   );
 
   let filtered = celebrities.filter(
-    (c) => industrySet.has(c.industry) && categorySet.has(c.category)
+    (c) =>
+      c.isActive !== false &&
+      industrySet.has(c.industry) &&
+      categorySet.has(c.category)
   );
 
   if (filtered.length === 0) {
-    filtered = [...celebrities];
+    filtered = celebrities.filter((c) => c.isActive !== false);
   }
 
   // Shuffle for Random mode, or interleave categories by marquee stars first

@@ -305,8 +305,8 @@ export default function CreateRoomPage() {
               <span className="text-sm text-zinc-300 font-medium block">
                 Countdown Timer
               </span>
-              <div className="grid grid-cols-4 gap-2">
-                {([10, 15, 20, 30] as const).map((sec) => (
+              <div className="grid grid-cols-5 gap-1.5">
+                {([5, 10, 15, 20, 30] as const).map((sec) => (
                   <button
                     type="button"
                     key={sec}
@@ -392,13 +392,13 @@ export default function CreateRoomPage() {
               <span className="text-zinc-300 font-medium">Auction Pool Size (Lots)</span>
               <input
                 type="number"
-                min={10}
-                max={334}
+                min={5}
+                max={500}
                 value={settings.maxLots}
                 onChange={(e) =>
                   setSettings((s) => ({
                     ...s,
-                    maxLots: Math.min(334, Math.max(5, Number(e.target.value))),
+                    maxLots: Math.min(500, Math.max(5, Number(e.target.value))),
                   }))
                 }
                 className="w-full rounded-xl bg-black/50 border border-zinc-700 px-3 py-2 text-white font-mono"

@@ -9,7 +9,7 @@ import {
   Clock,
   Coins,
   Film,
-  Gavel,
+  Flame,
   RefreshCw,
   ShieldCheck,
   Trophy,
@@ -69,7 +69,7 @@ export default function RulesPage() {
           <ul className="text-sm text-zinc-300 space-y-2 list-disc list-inside">
             <li>Bidding starts at each celebrity&apos;s Base Price. First bidder claims the opening price.</li>
             <li>Quick bid increments available: <strong>+₹1 Cr, +₹2 Cr, +₹5 Cr, and +₹10 Cr</strong>.</li>
-            <li>Each valid bid resets the countdown timer (configurable: 10, 15, 20, or 30 seconds).</li>
+            <li>Each valid bid resets the countdown timer (configurable: <strong>5s Blitz, 10s, 15s, 20s, or 30s</strong>), validated strictly on the server.</li>
             <li>When the timer hits zero, the highest bidder is automatically declared <strong>SOLD</strong>.</li>
             <li>Atomic database transactions lock each lot so no celebrity can be sold to two teams simultaneously.</li>
           </ul>
@@ -157,7 +157,7 @@ export default function RulesPage() {
 
       <div className="flex flex-wrap gap-3 justify-center pt-2">
         <Link href="/create" className="gold-button rounded-xl px-6 py-3 text-sm inline-flex items-center gap-2">
-          <Gavel className="h-4 w-4" /> Start an Auction Now
+          <Flame className="h-4 w-4" /> Start an Auction Now
         </Link>
         <Link
           href="/celebrities"
